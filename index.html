@@ -54,6 +54,13 @@ ul{list-style:none;margin:0;padding:0}
 #elenco button:disabled i{background:transparent;box-shadow:none}
 #elenco button[aria-pressed=true]{background:var(--piano)}
 #porta{margin-top:10px}
+#volumi{margin-top:28px}
+#volumi h2{margin:0 0 6px;font-size:18px;font-weight:500}
+#volumi p{font-size:14px;margin:0 0 10px}
+#cursori label{display:grid;grid-template-columns:86px 1fr 74px;gap:12px;align-items:center;min-height:44px}
+#cursori input{width:100%;accent-color:var(--c)}
+#cursori output{text-align:right;font-variant-numeric:tabular-nums}
+#volumi .tasti{display:flex;gap:10px;margin:10px 0}
 #telefono{display:grid;gap:10px;justify-items:start;margin-top:12px;font-size:14px;color:var(--quieto)}
 #telefono[hidden]{display:none}
 #qr svg{display:block;width:220px;height:220px;background:#fff;border-radius:6px}
@@ -101,13 +108,20 @@ details p{margin:0 0 12px;font-size:15px;color:var(--quieto)}
  <ul id="elenco"></ul>
  <p class="quieto" style="font-size:14px;margin-top:10px">Tocca un pianeta per ascoltarlo da solo. Toccane altri per aggiungerli.</p>
 </section>
+<section id="volumi" hidden>
+ <h2>Volumi dei pianeti</h2>
+ <p class="quieto">Zero è il livello attuale. I valori restano salvati in questo browser. La Terra si sente solo dal Sole, la Luna solo nella carta natale.</p>
+ <div id="cursori"></div>
+ <div class="tasti"><button type="button" id="copiaVolumi">Copia i volumi</button><button type="button" id="azzeraVolumi">Azzera</button></div>
+ <p class="quieto" id="testoVolumi" role="status"></p>
+</section>
 <section class="note">
  <details><summary>Che cosa è reale, che cosa è scelto</summary>
  <p>Reali: le posizioni, calcolate con gli elementi orbitali approssimati del JPL (NASA) per il mezzogiorno UTC della data (dalla Terra e nella carta natale: per l'ora e la città scelte), e la velocità di ogni pianeta in quel giorno. La Luna è calcolata a parte, con la serie di Meeus.</p>
  <p>La nota segue la velocità: a velocità doppia, un'ottava sopra. Tutte sono portate nell'udibile con lo stesso fattore 16; Mercurio con 8, un'ottava sotto. La Luna gira intorno alla Terra a circa 1 km al secondo: con il fattore 16 farebbe 16 Hz, troppo grave per l'orecchio, quindi suona tre ottave sopra, intorno a 131 Hz. Sale quando è vicina e veloce, scende quando è lontana.</p>
  <p>Il volume segue la grandezza apparente del pianeta dal punto di ascolto, attenuata e corretta in base a misure perché si sentano tutti. La Luna fa eccezione: con la stessa regola coprirebbe ogni altro suono, quindi l'ho fermata circa al livello di Venere. I timbri sono quelli della composizione 165y/12', resi continui; il suono della Luna è nuovo, perché nel brano la Luna non c'è.</p>
  <p>Dal Sole la mappa è vista dall'alto: le direzioni sono esatte, le distanze compresse, i pianeti ingranditi. Nulla li nasconde, quindi suonano tutti. All'inizio guardi verso il segno della data, cioè verso il punto in cui quel giorno, dalla Terra, si vedeva il Sole. Per questo la Terra è sempre dietro di te.</p>
- <p>Dalla Terra vedi il cielo di quel momento: il bordo è l'orizzonte, il centro è sopra la tua testa. Suonano solo i pianeti sopra l'orizzonte, dalla loro direzione e altezza. La Terra, sotto i tuoi piedi, suona al centro. All'inizio sei rivolto verso il punto più alto dell'eclittica, la strada dei pianeti. Urano e Nettuno ci sono anche se a occhio nudo non si vedono, o quasi; di giorno la luce nasconde quasi tutto.</p>
+ <p>Dalla Terra vedi il cielo di quel momento: il bordo è l'orizzonte, il centro è sopra la tua testa. Suonano solo i pianeti sopra l'orizzonte, dalla loro direzione e altezza. La Terra non suona, perché ci sei sopra. All'inizio sei rivolto verso il punto più alto dell'eclittica, la strada dei pianeti. Urano e Nettuno ci sono anche se a occhio nudo non si vedono, o quasi; di giorno la luce nasconde quasi tutto.</p>
  <p>Nella carta natale tutto il cielo è un cerchio, anche la metà sotto i tuoi piedi. A sinistra c'è l'Ascendente, il punto dell'eclittica che sorge a est; a destra il Discendente, che tramonta a ovest. Le direzioni sul cerchio sono reali; la distanza dal centro no, serve solo a non sovrapporre i pianeti. Ascolti rivolto a sud: l'est è a sinistra come nel disegno, e chi è sotto l'orizzonte suona da sotto.</p>
  <p>Nella realtà nessun pianeta ha un suono, e l'orizzonte non attenua niente: è una scelta. Chi è sotto suona più piano, di circa 9 decibel, e più scuro, ma si sente sempre. Sopra o sotto lo decide l'altezza vera: vicino all'orizzonte un pianeta può essere disegnato appena da una parte e trovarsi dall'altra, perché non sta esattamente sull'eclittica. Succede soprattutto alla Luna.</p>
  <p>I segni non sono le costellazioni. I segni sono dodici parti uguali di 30 gradi, contate dal punto in cui si trova il Sole all'equinozio di primavera: li uso qui e dal Sole. Le costellazioni sono le stelle vere, e sono quelle della vista dalla Terra. Avevano gli stessi nomi e lo stesso posto circa duemila anni fa; oggi sono sfasati di circa 24 gradi, quasi un segno intero. Per questo un pianeta può essere in Leone qui e in Cancro dalla Terra.</p>
@@ -189,7 +203,7 @@ function calcola(){ /* per ogni pianeta: posizione vista dal punto di ascolto, n
  const terra=S.vista!=='Sole',carta=S.vista==='Carta',jd=terra?istante():giorno(S.data),pr=precessione(jd),P={};NOMI.forEach(n=>P[n]=pianeta(n,jd));
  const c=terra?P.Terra.p:[0,0,0],o={vista:S.vista,centro:c,pr,pos:{}};
  NOMI.forEach(n=>{const q=P[n].p,d=[q[0]-c[0],q[1]-c[1],q[2]-c[2]],qui=n==='Terra'&&terra,dist=qui?1:Math.hypot(...d);
-  o.pos[n]={p:q,v:P[n].v,qui,dist,lon:mod(Math.atan2(d[1],d[0])/R),lat:qui?0:Math.asin(d[2]/dist)/R,liv:legge(n,dist)+BIL[n],hz:P[n].v/ANELLI[n].v*ANELLI[n].f,su:true};const t=o.pos[n];t.ecl=t.lon;
+  o.pos[n]={p:q,v:P[n].v,qui,dist,lon:mod(Math.atan2(d[1],d[0])/R),lat:qui?0:Math.asin(d[2]/dist)/R,liv:legge(n,dist)+BIL[n],hz:P[n].v/ANELLI[n].v*ANELLI[n].f,su:!qui};const t=o.pos[n];t.ecl=t.lon;
   if(terra&&!qui){Object.assign(t,orizzonte(t.ecl,t.lat,jd));t.su=carta||t.lat>ALBA}
   t.eq=mod(t.ecl+pr);t.sotto=carta&&!qui&&t.lat<0?1:0});
  {const q=lunaDa(jd),v=vLuna(q.km);o.pos.Luna={p:P.Terra.p,v,qui:false,dist:q.km/149597870.7,lon:terra?q.az:o.pos.Terra.lon,lat:terra?q.alt:0,liv:LIV_LUNA+10*Math.log10(384400/q.km),hz:v/ANELLI.Luna.v*ANELLI.Luna.f,su:carta,eq:q.lon,sotto:carta&&q.alt<0?1:0}}
@@ -206,15 +220,17 @@ async function monta(c,dest){const v={};await Promise.all(VOCI.map(async n=>{
   f.type='lowpass';f.Q.value=-5;f.frequency.value=c.sampleRate/2; /* aperto: non cambia nulla */
   s.connect(f);f.connect(g);g.connect(p);p.connect(dest);v[n]={s,g,p,f}}));
  VOCI.forEach((n,k)=>v[n].s.start(0,.3+k*2.7));return v}
+const TARA={}; /* dB in piu' o in meno per voce, dalla copia per regolare i volumi */
 function posa(v,t,subito){ /* t: stato (anche a meta' di un passaggio) */
  const q=v.Terra.s.context.currentTime;const metti=(par,x,k)=>{if(subito)par.value=x;else par.setTargetAtTime(x,q,k)};
  const ny=v.Terra.s.context.sampleRate/2,g=t.g??S.sguardo;
  VOCI.forEach(n=>{const o=t.pos[n],giu=o.sotto,az=mezzo(o.lon-g)*R,el=o.lat*R,c=Math.cos(el),fuori=!o.su||S.scelti.length&&!S.scelti.includes(n);
-  metti(v[n].s.playbackRate,o.v/ANELLI[n].v,.03);metti(v[n].g.gain,fuori?0:dB(o.liv+SOTTO*giu),.12);metti(v[n].f.frequency,ny*(BUIO/ny)**giu,.08);
+  metti(v[n].s.playbackRate,o.v/ANELLI[n].v,.03);metti(v[n].g.gain,fuori?0:dB(o.liv+SOTTO*giu+(TARA[n]||0)),.12);metti(v[n].f.frequency,ny*(BUIO/ny)**giu,.08);
   const x=-Math.sin(az)*c,y=Math.sin(el),z=-Math.cos(az)*c,k=o.fuoco??1; /* k=0: al centro */
   const xx=x*k,yy=y*k+3*k*(1-k),zz=z*k-(1-k)*1; /* nel passaggio gira sopra la testa: attraversarla farebbe un colpo */
   if(v[n].p.positionX){metti(v[n].p.positionX,xx,.03);metti(v[n].p.positionY,yy,.03);metti(v[n].p.positionZ,zz,.03)}else v[n].p.setPosition(xx,yy,zz)})}
 const GENERALE=0.8;
+const REGOLA=false; /* vero solo nella copia per regolare i volumi */
 const livVolume=()=>GENERALE*(S.volume/80)**2;
 async function accendi(){
  if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ctx=new(window.AudioContext||window.webkitAudioContext)();uscita=ctx.createGain();uscita.gain.value=0;
@@ -370,7 +386,7 @@ function elenco(){
  const [a,m,g]=S.data.split('-').map(Number);
  $('titoloLista').textContent=new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(a,m-1,g,12)));
  $('elenco').innerHTML=(carta?`<li><button type="button" disabled class="soloVista" style="--c:${COLORE.Sole}"><i></i><span><b>Sole</b><span>${riga(meta.sole)}</span></span><em>non suona</em></button></li>`:'')+(carta?['Luna',...NOMI]:NOMI).map(n=>{const o=meta.pos[n],az=mezzo(o.lon-S.sguardo),si=S.scelti.includes(n);
-  return`<li><button type="button" ${o.su?'':'disabled'} data-n="${n}" aria-pressed="${si}" class="${!o.su||S.scelti.length&&!si?'zitto':''}" style="--c:${COLORE[n]}"><i></i><span><b>${n}</b><span>${o.qui?'sei qui: suona al centro':carta?riga(o):!o.su?'sotto l\'orizzonte: non suona':terra?`${dove(az)}, alto ${Math.max(0,Math.round(o.lat))}°, in ${costellazione(o.ecl)}`:`${dove(az)}, verso ${segno(o.lon)}`}</span></span><em>${Math.round(o.hz)} Hz</em></button></li>`}).join('');
+  return`<li><button type="button" ${o.su?'':'disabled'} data-n="${n}" aria-pressed="${si}" class="${!o.su||S.scelti.length&&!si?'zitto':''}" style="--c:${COLORE[n]}"><i></i><span><b>${n}</b><span>${o.qui?'sei qui: non suona':carta?riga(o):!o.su?'sotto l\'orizzonte: non suona':terra?`${dove(az)}, alto ${Math.max(0,Math.round(o.lat))}°, in ${costellazione(o.ecl)}`:`${dove(az)}, verso ${segno(o.lon)}`}</span></span><em>${Math.round(o.hz)} Hz</em></button></li>`}).join('');
  $('tutti').hidden=!S.scelti.length;
  $('vSole').setAttribute('aria-pressed',S.vista==='Sole');$('vTerra').setAttribute('aria-pressed',terra);$('vCarta').setAttribute('aria-pressed',carta);$('regola').hidden=carta;$('cielo').classList.toggle('ferma',carta);
  $('cieloDi').hidden=!terra&&!carta;
@@ -431,8 +447,19 @@ function collega(){
 $('porta').onclick=()=>{const t=$('telefono');t.hidden=!t.hidden;$('porta').setAttribute('aria-expanded',String(!t.hidden));if(!t.hidden)legata=true;$('copia').textContent='Copia il link';collega()};
 $('copia').onclick=async()=>{const l=base()+'#'+coda();try{await navigator.clipboard.writeText(l);$('copia').textContent='Link copiato'}catch{$('qrTesto').textContent=l}};
 window.addEventListener('hashchange',()=>{const d=daLink();if(d){legata=true;avvia(d)}});
-function avvia(d){if(d&&giorno(d.data))Object.assign(S,d);$('data').value=S.data;$('ora').value=S.ora;$('luogo').value=S.luogo;$('volume').value=S.volume;lato=cielo.clientWidth||600;aggiorna()}
+function avvia(d){if(d&&giorno(d.data)){if(ora)prima={vista:S.vista,g:S.sguardo};Object.assign(S,d)}$('data').value=S.data;$('ora').value=S.ora;$('luogo').value=S.luogo;$('volume').value=S.volume;lato=cielo.clientWidth||600;aggiorna()}
 const aggiornaMappa=aggiorna;aggiorna=function(){aggiornaMappa();$('copia').textContent='Copia il link';collega()};
+if(REGOLA){
+ const CH='pianeti-volumi',seg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace('.',',')+' dB',testo=()=>'Volumi pianeti: '+VOCI.map(n=>`${n} ${seg(TARA[n]||0)}`).join('; ');
+ try{Object.assign(TARA,JSON.parse(localStorage.getItem(CH)||'{}'))}catch{}
+ $('volumi').hidden=false;
+ $('cursori').innerHTML=VOCI.map(n=>`<label style="--c:${COLORE[n]}"><span>${n}</span><input type="range" min="-24" max="12" step="0.5" data-v="${n}"><output></output></label>`).join('');
+ const mostra=()=>{$('cursori').querySelectorAll('input').forEach(i=>{i.value=TARA[i.dataset.v]||0;i.nextElementSibling.textContent=seg(+i.value)});$('testoVolumi').textContent=''};
+ const salva=()=>{try{localStorage.setItem(CH,JSON.stringify(TARA))}catch{}if(voci.Terra)posa(voci,ora)};
+ $('cursori').oninput=e=>{TARA[e.target.dataset.v]=+e.target.value;mostra();salva()};
+ $('azzeraVolumi').onclick=()=>{VOCI.forEach(n=>TARA[n]=0);mostra();salva()};
+ $('copiaVolumi').onclick=async()=>{const t=testo();try{await navigator.clipboard.writeText(t);$('testoVolumi').textContent='Copiati. '+t}catch{$('testoVolumi').textContent=t}};
+ mostra()}
 const caldo=window.claude?.hot;
 if(caldo){try{caldo.snapshot?.(()=>({...S}))}catch{}}
 avvia(caldo?.data||daLink());try{caldo?.ready?.()}catch{}
